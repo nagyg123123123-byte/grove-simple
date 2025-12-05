@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grove Street Glücksrad</title>
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+    body {
+        font-family: 'Arial', sans-serif;
+        margin: 0;
+        padding: 0;
+        background: url('background.png') no-repeat center center fixed;
+        background-size: cover;
+        color: white;
+        text-align: center;
+        min-height: 100vh;
+        position: relative;
+    }
+
+    h1 {
+        font-family: 'Permanent Marker', cursive;
+        font-size: 4em;
+        margin: 50px 0 20px 0;
+        color: #ffdf00;
+        text-shadow: 3px 3px 10px #000;
+    }
+
+    #wheelContainer {
+        position: relative;
+        margin: 0 auto;
+        width: 400px;
+        height: 400px;
+    }
+
+    #wheel {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        overflow: hidden;
+        transition: transform 4s cubic-bezier(0.33, 1, 0.68, 1);
+        box-shadow: 0 0 25px rgba(0,0,0,0.8);
+        background: rgba(0,0,0,0.2);
+    }
+
+    #pointer {
+        position: absolute;
+        top: -20px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 0;
+        height: 0;
+        border-left: 20px solid transparent;
+        border-right: 20px solid transparent;
+        border-bottom: 40px solid red;
+        filter: drop-shadow(2px 2px 3px #000);
+    }
+
+    #spinButton {
+        margin-top: 30px;
+        padding: 15px 30px;
+        font-size: 1.5em;
+        background: linear-gradient(45deg,#ffdf00,#f39c12);
+        color: #145a32;
+        border: none;
+        border-radius: 15px;
+        cursor: pointer;
+        font-weight: bold;
+        box-shadow: 2px 2px 12px #000;
+        transition: transform 0.2s;
+    }
+
+    #spinButton:hover {
+        transform: scale(1.1);
+    }
+
+    #result {
+        margin-top: 20px;
+        font-size: 1.8em;
+        text-shadow: 2px 2px 8px #000;
+    }
+
+    #byTerra {
+        position: absolute;
+        bottom: 10px;
+        left: 10px;
+        font-family: 'Pacifico', cursive;
+        font-size: 1.5em;
+        color: #ffdf00;
+        text-shadow: 2px 2px 5px #000;
+        pointer-events: none;
+    }
+</style>
+</head>
+<body>
+<h1>Grove Street</h1>
+
+<div id="wheelContainer">
+    <div id="pointer"></div>
+    <canvas id="wheel" width="400" height="400"></canvas>
+</div>
+
+<button id="spinButton">Invarte</button>
+<div id="result"></div>
+<div id="byTerra">by TeRRa</div>
+
+<script>
+const prizes = ["Seringa", "Bandaje", "Veste", "Bani", "Bandaje", "Veste"];
+const colors = [
+    "rgba(255,255,255,0.2)",
+    "rgba(255,255,255,0.3)",
+    "rgba(255,255,255,0.2)",
+    "rgba(255,255,255,0.3)",
+    "rgba(255,255,255,0.2)",
+    "rgba(255,255,255,0.3)"
+];
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const spinButton = document.getElementById('spinButton');
+const resultDiv = document.getElementById('result');
+
+const wheelRadius = canvas.width / 2;
+
+function drawWheel() {
+    const numSegments = prizes.length;
+    const angle = (2 * Math.PI) / numSegments;
+
+    for (let i = 0; i < numSegments; i++) {
+        ctx.fillStyle = colors[i];
+        ctx.beginPath();
+        ctx.moveTo(wheelRadius, wheelRadius);
+        ctx.arc(wheelRadius, wheelRadius, wheelRadius, i * angle, (i + 1) * angle);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(wheelRadius, wheelRadius);
+        ctx.rotate(i * angle + angle / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "white";
+        ctx.font = "bold 16px Arial";
+        ctx.fillText(prizes[i], wheelRadius - 10, 5);
+        ctx.restore();
+    }
+}
+
+drawWheel();
+
+let spinning = false;
+let currentRotation = 0;
+
+spinButton.addEventListener('click', () => {
+    if (spinning) return;
+    spinning = true;
+    resultDiv.textContent = "";
+
+    const spins = Math.floor(Math.random() * 360) + 1440;
+    const finalRotation = currentRotation + spins;
+    const duration = 4000;
+    const start = performance.now();
+
+    function animate(time) {
+        const elapsed = time - start;
+        if (elapsed < duration) {
+            const progress = elapsed / duration;
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const rotation = currentRotation + (spins * eased);
+            canvas.style.transform = `rotate(${rotation}deg)`;
+            requestAnimationFrame(animate);
+        } else {
+            currentRotation = finalRotation % 360;
+            canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+            const degrees = currentRotation % 360;
+            const prizeIndex = Math.floor((360 - degrees) / (360 / prizes.length)) % prizes.length;
+            resultDiv.textContent = `Ai câștigat: ${prizes[prizeIndex]}!`;
+            spinning = false;
+        }
+    }
+
+    requestAnimationFrame(animate);
+});
+</script>
+</body>
+</html>
